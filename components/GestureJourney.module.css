@@ -1,0 +1,184 @@
+.stage {
+  --tone: #fff;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #fff;
+}
+.cam { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+  padding: 24px;
+  animation: in 0.8s ease both;
+}
+.title {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  text-transform: uppercase;
+  color: #ddd;
+}
+.text {
+  margin: 0;
+  font-size: 10px;
+  line-height: 2;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+  text-transform: uppercase;
+  color: #555;
+}
+.label {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  text-transform: uppercase;
+  color: #ccc;
+  transition: color 0.4s;
+}
+.counter {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: #444;
+}
+.red { color: #ff8f8f; }
+.greenText { color: #86f0ae; }
+.btn {
+  background: none;
+  color: #aaa;
+  border: 1px solid #262626;
+  border-radius: 999px;
+  padding: 10px 26px;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.3s, border-color 0.3s;
+}
+.btn:hover { color: #fff; border-color: #555; }
+.link {
+  background: none;
+  border: 0;
+  padding: 8px;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #3a3a3a;
+  cursor: pointer;
+}
+.link:hover, .link[data-hot="1"] { color: #fff; }
+a.link { text-decoration: none; }
+
+.ring {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+}
+.green { --tone: #86f0ae; }
+.tick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5px;
+  height: 7px;
+  margin: -3.5px 0 0 -0.75px;
+  border-radius: 1px;
+  background: var(--tone);
+  opacity: 0.08;
+  transform: rotate(calc(var(--i) * 7.5deg)) translateY(-68px);
+  transition: opacity 0.2s, background 0.4s;
+}
+.tick.on { opacity: 0.95; }
+.emoji {
+  font-size: 54px;
+  line-height: 1;
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.85;
+  animation: pop 0.6s ease both;
+}
+.green .emoji { filter: grayscale(1) brightness(1.1) drop-shadow(0 0 10px #86f0ae); }
+.emojiSm {
+  display: inline-block;
+  width: 28px;
+  filter: grayscale(1) brightness(0.8);
+}
+
+.dots { display: flex; gap: 10px; margin-top: 8px; }
+.dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #222;
+  transition: background 0.4s, box-shadow 0.4s;
+}
+.dots .dotNow { background: #888; animation: pulse 1.6s ease-in-out infinite; }
+.dots .dotDone { background: #86f0ae; box-shadow: 0 0 8px #86f0ae; }
+.dots .dotSkip { background: #444; }
+
+.list {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.list li {
+  font-size: 10px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: #444;
+}
+.list li.ok { color: #86f0ae; }
+.list li.ok .emojiSm { filter: grayscale(1) brightness(1.1); }
+
+@keyframes in { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.8); } }
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.btn[data-hot="1"] { color: #fff; border-color: #fff; box-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
+.how { display: flex; gap: 48px; }
+.how > div { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.emojiHow { font-size: 40px; line-height: 1; filter: grayscale(1) brightness(0.85); animation: nudge 2.4s ease-in-out infinite; }
+.how > div:nth-child(2) .emojiHow { animation-name: squeeze; }
+@keyframes nudge { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+@keyframes squeeze { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.8); } }
+
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  will-change: transform;
+}
+.cursor[data-show="1"] { opacity: 1; }
+.cursor span {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.6), inset 0 0 8px rgba(255, 255, 255, 0.3);
+  transition: transform 0.15s, background 0.15s, border-color 0.15s;
+}
+.cursor[data-pinch="1"] span {
+  transform: scale(0.45);
+  background: #86f0ae;
+  border-color: #86f0ae;
+  box-shadow: 0 0 18px #86f0ae;
+}
