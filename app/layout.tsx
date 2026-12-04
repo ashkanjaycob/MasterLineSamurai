@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "HandPort",
-  description: "Show the I love you sign to enter",
+  title: "LineSamurai",
+  description: "A line-man samurai you fight with your bare hands. Show 🤟 to enter.",
 };
 
 export const viewport: Viewport = {

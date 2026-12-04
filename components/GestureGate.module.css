@@ -123,6 +123,8 @@
   pointer-events: none;
 }
 .reveal {
+  position: fixed;
+  inset: 0;
   animation: reveal 1.2s ease both;
 }
 @keyframes leave {

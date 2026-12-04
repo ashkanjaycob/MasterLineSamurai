@@ -5,7 +5,6 @@ import { FilesetResolver, GestureRecognizer } from "@mediapipe/tasks-vision";
 import Hand3D from "./Hand3D";
 import LockpickLock from "./LockpickLock";
 import { haptic } from "@/lib/haptics";
-import { EntryContext } from "@/lib/entry";
 import styles from "./GestureGate.module.css";
 
 const MODEL_URL =
@@ -23,7 +22,6 @@ export default function GestureGate({ children }: { children: React.ReactNode })
   const [phase, setPhase] = useState<Phase>("loading");
   const [progress, setProgress] = useState(0);
   const [leaving, setLeaving] = useState(false);
-  const [entry, setEntry] = useState<"camera" | "pattern" | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const cleanupRef = useRef<() => void>(() => {});
 
@@ -99,7 +97,6 @@ export default function GestureGate({ children }: { children: React.ReactNode })
             stopped = true;
             stream!.getTracks().forEach((t) => t.stop());
             recognizer.close();
-            setEntry("camera");
             go("unlocking");
             haptic([40, 30, 40, 30, 140]);
             timers.current.push(setTimeout(() => setPhase("unlocked"), 1500));
@@ -145,7 +142,6 @@ export default function GestureGate({ children }: { children: React.ReactNode })
       <main className={`${styles.stage} ${leaving ? styles.leave : ""}`}>
         <LockpickLock
           onSolve={() => {
-            setEntry("pattern");
             setLeaving(true);
             timers.current.push(setTimeout(() => setPhase("unlocked"), 1000));
           }}
@@ -164,11 +160,7 @@ export default function GestureGate({ children }: { children: React.ReactNode })
   }
 
   if (phase === "unlocked")
-    return (
-      <EntryContext.Provider value={entry}>
-        <div className={styles.reveal}>{children}</div>
-      </EntryContext.Provider>
-    );
+    return <div className={styles.reveal}>{children}</div>;
 
   const lit = Math.round(progress * TICKS);
   const tone =

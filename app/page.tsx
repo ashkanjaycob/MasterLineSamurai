@@ -1,10 +1,10 @@
 import GestureGate from "@/components/GestureGate";
-import GestureJourney from "@/components/GestureJourney";
+import Arena from "@/components/Arena";
 
 export default function Home() {
   return (
     <GestureGate>
-      <GestureJourney />
+      <Arena />
     </GestureGate>
   );
 }
