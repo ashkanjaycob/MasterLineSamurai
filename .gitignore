@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/certificates
+
+# mediapipe wasm (copied from node_modules by postinstall)
+/public/mediapipe
