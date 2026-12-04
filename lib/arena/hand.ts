@@ -24,6 +24,7 @@ export class HandTracker {
   private video: HTMLVideoElement | null = null;
   private raf = 0;
   private stopped = false;
+  private seenX = { left: 0.3, right: 0.7, at: 0 }; // where each hand was last seen (mirrored x)
 
   async start(): Promise<"ok" | "denied" | "error"> {
     try {
@@ -60,16 +61,24 @@ export class HandTracker {
         const res = this.recognizer.recognizeForVideo(vid, now);
         const hands: (HandInfo & { side: "left" | "right" })[] = res.landmarks.map((lm, i) => {
           const g = res.gestures[i]?.[0];
-          const label = res.handedness[i]?.[0]?.categoryName; // the subject's own hand for a non-mirrored camera image
-          return { lm, gesture: g?.categoryName ?? "None", score: g?.score ?? 0, side: label === "Left" ? "left" : "right" };
+          return { lm, gesture: g?.categoryName ?? "None", score: g?.score ?? 0, side: "right" };
         });
-        // Two hands: trust position (your left hand is on the left of the mirrored view). One hand: trust the label.
-        if (hands.length === 2) {
-          const mx = (h: HandInfo) => 1 - h.lm[9].x;
+        // Sides come from position, not MediaPipe's handedness label (it assumes a mirrored selfie image,
+        // so on a raw webcam it is easy to get backwards). In the mirrored view your left hand is on the left.
+        const mx = (h: HandInfo) => 1 - h.lm[9].x;
+        const seen = this.seenX;
+        if (hands.length >= 2) {
           hands.sort((a, b) => mx(a) - mx(b));
           hands[0].side = "left";
-          hands[1].side = "right";
+          hands[hands.length - 1].side = "right";
+        } else if (hands.length === 1) {
+          // one hand in view (the other dropped out for a moment): it is whichever hand was last seen nearest
+          const x = mx(hands[0]);
+          const recent = now - seen.at < 3000;
+          hands[0].side = recent ? (Math.abs(x - seen.left) <= Math.abs(x - seen.right) ? "left" : "right") : x < 0.5 ? "left" : "right";
         }
+        for (const h of hands) seen[h.side] = mx(h);
+        if (hands.length) seen.at = now;
         const f = this.frame;
         f.seq++;
         f.left = hands.find((h) => h.side === "left") ?? null;
@@ -97,62 +106,62 @@ export class HandTracker {
   }
 }
 
-export type HandAction = "strike" | "jump" | "rise" | "special";
+export type Side = -1 | 1; // -1 = the left of the arena, 1 = the right
+export type HandSide = "left" | "right";
+export interface HandAction {
+  a: "strike" | "jump" | "rise" | "special";
+  side: Side; // which hand made it
+}
 
-const dist = (a: NormalizedLandmark, b: NormalizedLandmark) => Math.hypot(a.x - b.x, a.y - b.y);
-const smoothstep = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
+const ACTION_OF: Record<string, HandAction["a"]> = {
+  Closed_Fist: "strike",
+  Pointing_Up: "jump",
+  Victory: "special",
+  Thumb_Up: "rise",
 };
 
 /**
- * Two-hand controls:
- *  LEFT hand  — make a "stick": thumb + pointer finger out, point it left or right → walk that way.
- *               Point straight, or curl the finger, and you stand still.
- *  RIGHT hand — ✊ fist → strike (open again to re-arm), ☝️ point up → jump, ✌️ V → special move, 👍 thumb up → rise after falling.
+ * Each hand owns its own side of the arena, so there is nothing to steer:
+ *  ✊ fist       → cut toward that side. The samurai flash-steps to the nearest enemy there.
+ *                   Keep the fist closed to keep cutting (and to run that way when nobody is near).
+ *  ☝️ point up  → vault toward that side.
+ *  ✌️ V         → special move (either hand).
+ *  👍 thumb up  → rise again after falling (either hand).
+ * An open or relaxed hand does nothing, so resting is always safe.
  */
 export class HandControls {
-  move = 0;
-  aim = 0; // raw left-hand pointing direction, -1..1 (for the on-screen indicator)
+  held: Record<HandSide, boolean> = { left: false, right: false }; // a fist is closed right now
+  gesture: Record<HandSide, string> = { left: "None", right: "None" }; // the settled gesture of each hand
+  private cand: Record<HandSide, { g: string; n: number }> = { left: { g: "None", n: 0 }, right: { g: "None", n: 0 } };
+  private seenAt: Record<HandSide, number> = { left: 0, right: 0 };
   private lastSeq = -1;
-  private hold: Record<HandAction, number> = { strike: 0, jump: 0, rise: 0, special: 0 };
-  private armed: Record<HandAction, boolean> = { strike: true, jump: true, rise: true, special: true };
-  private gestureOf: Record<HandAction, string> = { strike: "Closed_Fist", jump: "Pointing_Up", rise: "Thumb_Up", special: "Victory" };
 
-  /** Direction the left hand's pointer finger points: -1 (left) … 1 (right), 0 when not pointing sideways. */
-  static pointing(h: HandInfo | null) {
-    if (!h) return 0;
-    const lm = h.lm;
-    const size = dist(lm[0], lm[9]) || 1;
-    if (dist(lm[5], lm[8]) / size < 0.5) return 0; // pointer finger curled
-    const dx = -(lm[8].x - lm[5].x); // mirrored: pointing to your right reads as +x
-    const dy = lm[8].y - lm[5].y;
-    const len = Math.hypot(dx, dy) || 1;
-    const horiz = Math.abs(dx) / len; // 1 = perfectly sideways, 0 = straight up/down
-    return Math.sign(dx) * smoothstep(0.55, 0.85, horiz);
-  }
-
-  /** Call every animation frame. Returns actions that fired on this frame. */
+  /** Call every animation frame. Returns the actions that fired on this frame. */
   update(f: HandFrame): HandAction[] {
     const fired: HandAction[] = [];
-    this.aim += (HandControls.pointing(f.left) - this.aim) * 0.5;
-    this.move = Math.abs(this.aim) < 0.12 ? 0 : this.aim;
-
-    if (f.seq === this.lastSeq) return fired;
+    const now = performance.now();
+    const fresh = f.seq !== this.lastSeq;
     this.lastSeq = f.seq;
-    const r = f.right;
-    for (const a of Object.keys(this.hold) as HandAction[]) {
-      const on = !!r && r.gesture === this.gestureOf[a] && r.score >= 0.55;
-      if (on) {
-        this.hold[a]++;
-        if (this.armed[a] && this.hold[a] >= 2) {
-          this.armed[a] = false;
-          fired.push(a);
+    for (const side of ["left", "right"] as const) {
+      const h = f[side];
+      if (h) this.seenAt[side] = now;
+      if (fresh && h) {
+        const g = h.score >= 0.5 ? h.gesture : "None";
+        const c = this.cand[side];
+        if (g === c.g) c.n++;
+        else {
+          c.g = g;
+          c.n = 1;
         }
-      } else {
-        this.hold[a] = 0;
-        this.armed[a] = true;
+        // a gesture settles after 2 camera frames in a row, so one blurry frame neither fires nor drops it
+        if (c.n >= 2 && this.gesture[side] !== g) {
+          this.gesture[side] = g;
+          const a = ACTION_OF[g];
+          if (a) fired.push({ a, side: side === "left" ? -1 : 1 });
+        }
       }
+      if (!h && now - this.seenAt[side] > 300) this.gesture[side] = "None"; // the hand left the camera
+      this.held[side] = this.gesture[side] === "Closed_Fist";
     }
     return fired;
   }
