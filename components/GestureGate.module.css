@@ -1,0 +1,133 @@
+.stage {
+  --tone: #fff;
+  position: fixed;
+  inset: 0;
+  background: #000;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.red { --tone: #ff8f8f; }
+.green { --tone: #86f0ae; }
+
+.cam {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+}
+.iconWrap {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+}
+.hand {
+  line-height: 0;
+}
+.tick {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.5px;
+  height: 7px;
+  margin: -3.5px 0 0 -0.75px;
+  border-radius: 1px;
+  background: var(--tone);
+  opacity: 0.08;
+  transform: rotate(calc(var(--i) * 7.5deg)) translateY(-68px);
+  transition: opacity 0.25s, background 0.4s;
+}
+.tick.on {
+  opacity: 0.95;
+}
+.granted .tick {
+  opacity: 1;
+  animation: flash 1.2s ease-out forwards;
+}
+.granted {
+  animation: fadeOut 0.4s ease 1.1s forwards;
+}
+.text {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  text-indent: 0.4em;
+  color: #555;
+  transition: color 0.4s;
+}
+.red .text,
+.green .text {
+  color: var(--tone);
+}
+.btn {
+  background: none;
+  color: var(--tone);
+  border: 1px solid #2a1515;
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 0.5; }
+}
+@keyframes scanPulse {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+  50% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.5)); }
+}
+@keyframes flash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fadeOut {
+  to { opacity: 0; }
+}
+.link {
+  position: relative;
+  background: none;
+  border: 0;
+  padding: 8px;
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #3a3a3a;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+.link:hover { color: #888; }
+.stage > .link {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.leave {
+  animation: leave 1s ease forwards;
+}
+.leave > * {
+  pointer-events: none;
+}
+.reveal {
+  animation: reveal 1.2s ease both;
+}
+@keyframes leave {
+  to { opacity: 0; transform: scale(1.04); filter: blur(4px); }
+}
+@keyframes reveal {
+  from { opacity: 0; transform: scale(0.98); filter: blur(6px); }
+}
